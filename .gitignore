@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.next/
+coverage/
+
+# 비밀값 (예시 파일은 커밋)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# 업로드
+uploads/
+uploads-test/
+
+# Claude Code 개인 설정·하네스 상태
+.claude/settings.local.json
+.claude/harness-state.json

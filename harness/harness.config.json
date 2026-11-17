@@ -1,0 +1,137 @@
+{
+  "$comment": "하네스 설정 (범용 템플릿). 프로젝트 구조가 정해지면 boundaries·routeGuards를 채운다. 예시는 harness/examples/. 규칙 자체는 rules.json.",
+  "packages": [
+    "backend",
+    "frontend"
+  ],
+  "packageScripts": [
+    "typecheck",
+    "lint:check",
+    "test"
+  ],
+  "stopHook": {
+    "scripts": [
+      "typecheck",
+      "lint:check"
+    ],
+    "watch": [
+      "backend/",
+      "frontend/",
+      "harness/",
+      "docs/",
+      "AGENTS.md",
+      "CLAUDE.md",
+      ".claude/"
+    ]
+  },
+  "sessionStart": {
+    "plan": "docs/plan.md",
+    "planSection": "처리할 작업",
+    "devlog": "docs/devlog.md",
+    "maxLines": 15,
+    "maxChars": 2000
+  },
+  "agentsSize": {
+    "AGENTS.md": {
+      "maxBytes": 30000,
+      "warnBytes": 15000
+    },
+    "CLAUDE.md": {
+      "maxBytes": 4000
+    }
+  },
+  "docs": {
+    "rootFiles": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md"
+    ],
+    "dirs": [
+      "docs",
+      ".claude/skills"
+    ],
+    "pathPrefixes": [
+      "backend/",
+      "frontend/",
+      "docs/",
+      "harness/",
+      ".claude/"
+    ],
+    "exclude": [
+      "docs/devlog.md",
+      "docs/design/changelog.md"
+    ]
+  },
+  "boundaries": [],
+  "routeGuards": {
+    "srcRoot": "backend/src",
+    "fileSuffix": ".controller.ts",
+    "authDecorators": [
+      "Roles",
+      "IsPublic"
+    ],
+    "allowlist": [],
+    "$comment": "NestJS 기본값. 권한 데코레이터 이름이 다르면 authDecorators를 바꾸고, 백엔드가 없으면 이 항목을 지운다."
+  },
+  "guards": {
+    "protectedFiles": [
+      {
+        "pattern": "(^|/)\\.env(\\.[^/]*)?$",
+        "except": "\\.example$",
+        "reason": "비밀값 파일은 사람만 고친다. 필요한 키는 .env.example에 추가하고 사용자에게 알린다"
+      },
+      {
+        "pattern": "(^|/)package-lock\\.json$",
+        "reason": "lock 파일은 npm install로만 바뀌어야 한다"
+      }
+    ],
+    "immutableIfExists": [
+      {
+        "pattern": "(^|/)prisma/migrations/[^/]+/migration\\.sql$",
+        "reason": "이미 만든 마이그레이션은 고치지 않는다. 스키마를 고친 뒤 prisma migrate dev로 새 마이그레이션을 만든다"
+      }
+    ],
+    "bash": [
+      {
+        "pattern": "prisma\\s+migrate\\s+reset",
+        "decision": "deny",
+        "reason": "DB 전체 초기화 — 사용자가 직접 실행한다"
+      },
+      {
+        "pattern": "prisma\\s+db\\s+push",
+        "decision": "deny",
+        "reason": "마이그레이션 기록 없이 스키마를 바꾼다 — prisma migrate dev를 쓴다"
+      },
+      {
+        "pattern": "git\\s+push\\b[^|;&]*(--force\\b|--force-with-lease\\b|\\s-f\\b)",
+        "decision": "deny",
+        "reason": "강제 푸시 금지"
+      },
+      {
+        "pattern": "--no-verify\\b",
+        "decision": "deny",
+        "reason": "검증(pre-commit) 우회 금지 — 실패 원인을 고친다"
+      },
+      {
+        "pattern": "git\\s+reset\\s+--hard",
+        "decision": "ask",
+        "reason": "작업 내용이 사라질 수 있다"
+      },
+      {
+        "pattern": "git\\s+(checkout|restore)\\s+(--\\s+)?\\.(\\s|$)",
+        "decision": "ask",
+        "reason": "변경 사항 전체를 되돌린다"
+      },
+      {
+        "pattern": "\\brm\\s+-[a-zA-Z]*r[a-zA-Z]*\\s+(/|~|\\.|\\*)(\\s|$)",
+        "decision": "deny",
+        "reason": "광범위한 삭제"
+      },
+      {
+        "pattern": "\\b(DROP\\s+(DATABASE|SCHEMA|TABLE)|TRUNCATE)\\b",
+        "decision": "ask",
+        "reason": "데이터 삭제 SQL"
+      }
+    ]
+  }
+}

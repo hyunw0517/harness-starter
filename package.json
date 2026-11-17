@@ -1,0 +1,13 @@
+{
+  "name": "harness-starter",
+  "private": true,
+  "description": "NestJS + Next.js 프로젝트용 에이전트 하네스. 루트에는 하네스 명령만 둔다(앱은 backend/, frontend/에 각자 package.json).",
+  "scripts": {
+    "verify": "node harness/verify.mjs",
+    "verify:quick": "node harness/verify.mjs --quick",
+    "harness:test": "node --test \"harness/tests/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
