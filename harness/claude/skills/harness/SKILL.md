@@ -38,7 +38,7 @@ description: 이 저장소의 하네스(규칙 대장, 검사, hook)를 점검·
 4. **세 곳에 반영**: AGENTS.md(또는 docs/design/) 해당 장에 `[R-...]` 태그와 함께 한 줄, `harness/rules.json`, `docs/design/changelog.md`.
 5. **테스트**: 새 검사·패턴은 `harness/tests/`에 통과 사례와 실패 사례를 하나씩 추가한다. 특히 hook 패턴은 **정상 명령을 막지 않는지**도 확인한다.
 6. `node harness/verify.mjs --quick`과 `npm run harness:test` 통과 확인.
-7. AGENTS.md가 15KB 경고선을 넘으면 상세를 docs/로 옮긴다.
+7. AGENTS.md가 경고선(`harness.config.json` `agentsSize`)을 넘으면 상세를 docs/로 옮긴다.
 
 ## 규칙 조정 (잘못 막을 때)
 

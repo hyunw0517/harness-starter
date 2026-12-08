@@ -71,6 +71,19 @@ harness/
 
 route-guards는 소스 줄을 읽는 정적 검사라 상속이나 데코레이터 조합을 놓칠 수 있다. 그래서 같은 규칙을 런타임으로 확인하는 테스트 템플릿(harness/templates/roles-coverage.e2e-spec.ts)을 함께 둔다. 두 검사는 예외 목록을 같은 파일(harness.config.json)에서 읽는다.
 
+**대상을 못 찾았을 때.** 코드를 읽는 검사(import-boundaries·route-guards·api-docs)는 파일이 하나도 없으면 "아직 코드가 없다"로 보고 건너뛴다. 프로젝트 초기에는 맞지만, 코드가 생긴 뒤에는 폴더·파일 이름 규칙이 바뀌어도 ✓를 띄운 채 아무것도 보지 않게 된다. 코드가 생기면 그 설정에 `required: true`를 넣어 파일 0개를 실패로 바꾼다. 컨트롤러 파일은 있는데 라우트를 하나도 못 읽으면(파서가 형식을 못 읽는 것) 설정과 상관없이 실패한다.
+
+### 선택 검사 (설정이 있을 때만 돈다)
+
+| id | 예시 규칙 | 보는 것 | 켜는 법 |
+|---|---|---|---|
+| api-docs | R-DOC-04 | 라우트마다 `@ApiOperation`, 컨트롤러마다 `@ApiTags` (Swagger 문서 누락). `@ApiExcludeEndpoint`·`@ApiExcludeController`는 뺀다 | `apiDocs` 설정 추가 |
+| comment-style | R-DOC-05 | 코드 주석에 결정 날짜·"누가 정했나"·설계 문서 장 번호 같은 이력 표식 (에이전트가 주석을 결정 기록처럼 쓰는 일이 잦다). 문자열 안은 보지 않는다 | `commentStyle` 설정(대상 폴더·패턴) 추가 |
+
+켤 때는 AGENTS.md에 규칙 한 줄을 `[R-...]` 태그와 함께 쓰고 rules.json에 강제 수단으로 등록한다(rules-registry가 짝을 확인한다). 설정 예시는 harness/examples/intranet.config.json.
+
+**문서 제외와 devlog.** `docs.exclude`에 `/`로 끝나는 항목을 쓰면 폴더째 뺀다(예: 주 단위 파일로 나눈 devlog 폴더). 세션 시작 hook의 `sessionStart.devlog`도 폴더를 주면 README.md를 뺀 이름순 마지막 파일을 읽는다.
+
 ## 5. hook
 
 | hook | 하는 일 | 설계 이유 |

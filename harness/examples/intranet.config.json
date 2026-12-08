@@ -1,5 +1,5 @@
 {
-  "$comment": "예시: 인트라넷(NestJS 핵심/애드온 구조 + Next.js features)의 실제 설정. 2026-11-17 기준(v0.4): 패키지별 Stop hook 스크립트, 세션 시작 설정, 이력 문서 제외, 모듈 분류(requireClassified·unrestricted), 애드온 간 선언 의존(allow), .env·마이그레이션 ask. 필요한 부분만 harness.config.json에 옮긴다.",
+  "$comment": "예시: 인트라넷(NestJS 핵심/애드온 구조 + Next.js features)의 실제 설정. 2026-12-09 기준(v0.5): v0.4 내용 + 선택 검사 apiDocs(Swagger)·commentStyle(주석 이력 표식), 소스 필수 표시(required), 폴더째 제외(docs/devlog/), devlog 폴더. 필요한 부분만 harness.config.json에 옮긴다.",
   "packages": [
     "backend",
     "frontend"
@@ -33,7 +33,7 @@
   "sessionStart": {
     "plan": "docs/Plan.md",
     "planSection": "처리할 작업",
-    "devlog": "docs/devlog.md",
+    "devlog": "docs/devlog",
     "maxLines": 15,
     "maxChars": 2000
   },
@@ -64,7 +64,7 @@
       ".claude/"
     ],
     "exclude": [
-      "docs/devlog.md",
+      "docs/devlog/",
       "docs/design/changelog.md"
     ]
   },
@@ -79,6 +79,7 @@
         ".e2e-spec.ts"
       ],
       "requireClassified": true,
+      "required": true,
       "unrestricted": [
         {
           "module": "generated",
@@ -172,6 +173,7 @@
   "routeGuards": {
     "srcRoot": "backend/src",
     "fileSuffix": ".controller.ts",
+    "required": true,
     "authDecorators": [
       "Roles",
       "RequireAdmin",
@@ -213,6 +215,50 @@
       {
         "route": "OrganizationController.patchMyPrimaryDepartment",
         "reason": "본인 계정용 — 로그인만 되어 있으면 된다(전역 AccessTokenGuard)"
+      }
+    ]
+  },
+  "apiDocs": {
+    "$comment": "[R-DOC-04] Swagger 문서 누락 검사 (harness/checks/api-docs.mjs, docs/api.md 3.3)",
+    "srcRoot": "backend/src",
+    "fileSuffix": ".controller.ts",
+    "required": true
+  },
+  "commentStyle": {
+    "$comment": "[R-DOC-05] 코드 주석에 결정 이력·문서 장 번호를 쓰지 않는다 (harness/checks/comment-style.mjs). 예시 날짜는 정상이라 날짜 단독은 잡지 않는다",
+    "roots": [
+      "backend/src",
+      "backend/test",
+      "backend/prisma",
+      "frontend/src"
+    ],
+    "extensions": [
+      ".ts",
+      ".tsx"
+    ],
+    "excludeDirs": [
+      "backend/src/generated"
+    ],
+    "patterns": [
+      {
+        "regex": "사용자\\s*(결정|요청)",
+        "message": "결정·요청 기록",
+        "hint": "누가 정했는지는 devlog·git에 남긴다"
+      },
+      {
+        "regex": "20\\d\\d-\\d\\d-\\d\\d[^)]{0,12}(결정|요청)",
+        "message": "결정 날짜",
+        "hint": "언제 정했는지는 devlog·git에 남긴다"
+      },
+      {
+        "regex": "\\.md\\s+\\d+([.~·-]\\d+)*장?(?![\\d/])",
+        "message": "설계 문서 장 번호",
+        "hint": "장 번호는 문서가 바뀌면 틀어진다. 파일 이름만 적는다"
+      },
+      {
+        "regex": "⭐",
+        "message": "강조 표식(⭐)",
+        "hint": "중요한 이유를 문장으로 쓴다"
       }
     ]
   },

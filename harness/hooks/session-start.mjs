@@ -27,6 +27,14 @@ export function lastHeading(text) {
   return hs.length ? hs[hs.length - 1].replace(/^##\s*/, '') : null;
 }
 
+/** devlog가 폴더면(주 단위 파일) 이름순 마지막 파일, 파일이면 그대로. README.md는 목록이라 뺀다 */
+export function devlogFile(p) {
+  if (!fs.existsSync(p)) return null;
+  if (!fs.statSync(p).isDirectory()) return p;
+  const names = fs.readdirSync(p).filter((n) => n.endsWith('.md') && n.toLowerCase() !== 'readme.md').sort();
+  return names.length ? path.join(p, names[names.length - 1]) : null;
+}
+
 function build(root) {
   const cfg = { plan: 'docs/plan.md', planSection: '처리할 작업', devlog: 'docs/devlog.md', maxLines: 15, maxChars: 2000, ...(loadConfig(root).sessionStart ?? {}) };
   const out = ['# 하네스 세션 시작 정보'];
@@ -35,10 +43,10 @@ function build(root) {
     const todo = section(fs.readFileSync(plan, 'utf8'), cfg.planSection, cfg.maxLines, cfg.maxChars);
     out.push('', `## ${cfg.planSection} (${cfg.plan})`, todo || '(비어 있음)');
   }
-  const devlog = path.join(root, cfg.devlog);
-  if (fs.existsSync(devlog)) {
+  const devlog = devlogFile(path.join(root, cfg.devlog));
+  if (devlog) {
     const h = lastHeading(fs.readFileSync(devlog, 'utf8'));
-    if (h) out.push('', `## 마지막 devlog 항목`, h);
+    if (h) out.push('', `## 마지막 devlog 항목 (${path.relative(root, devlog).split(path.sep).join('/')})`, h);
   }
   const git = spawnSync('git', ['log', '--oneline', '-5'], { cwd: root, encoding: 'utf8' });
   if (git.status === 0 && git.stdout.trim()) out.push('', '## 최근 커밋', git.stdout.trim());

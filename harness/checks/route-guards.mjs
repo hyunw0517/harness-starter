@@ -6,15 +6,26 @@
 // 그래서 런타임 e2e 템플릿을 같이 둔다.
 import fs from 'node:fs';
 import path from 'node:path';
-import { rel, result, walk } from '../lib/util.mjs';
+import { missingFilesMessage, noRoutesMessage, rel, result, walk } from '../lib/util.mjs';
 
 const HTTP = new Set(['Get', 'Post', 'Put', 'Patch', 'Delete', 'All', 'Options', 'Head', 'Search']);
 const METHOD_SIG = /^\s*(?:(?:public|private|protected|static|override|readonly)\s+)*(?:async\s+)?\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/;
 const CLASS_SIG = /^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/;
 
+// 한 줄 문자열 리터럴의 내용을 공백으로 바꾼다 (따옴표는 남김).
+// 문자열 안의 괄호("[from, to)")가 데코레이터 괄호 깊이 계산을, 문자열 안의 "//"("http://")가 주석 제거를 망가뜨리지 않게 한다.
+// (2026-11-22: Swagger 설명의 "[start, end)" 때문에 라우트 5개가 이 검사에서 빠진 것을 api-docs 검사를 만들다 발견)
+const STRING_LITERAL = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\\n])*`/g;
+export function maskStrings(line) {
+  return line.replace(STRING_LITERAL, (s) => s[0] + ' '.repeat(s.length - 2) + s[s.length - 1]);
+}
+
 /** 컨트롤러 소스 → [{ className, method, line, http, decorators:Set, classDecorators:Set }] */
 export function parseController(text) {
-  const lines = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).split(/\r?\n/);
+  const lines = text
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .split(/\r?\n/)
+    .map(maskStrings);
   const routes = [];
   let pending = [];
   let className = null;
@@ -92,7 +103,8 @@ export default {
     const srcAbs = path.join(root, cfg.srcRoot);
     const files = walk(srcAbs, (f) => f.endsWith(cfg.fileSuffix ?? '.controller.ts'));
     if (files.length === 0) {
-      out.notes.push(`${cfg.srcRoot}에 컨트롤러가 아직 없다 — 건너뜀`);
+      if (cfg.required) out.errors.push(missingFilesMessage('routeGuards', cfg));
+      else out.notes.push(`${cfg.srcRoot}에 컨트롤러가 아직 없다 — 건너뜀`);
       return out;
     }
     const allow = new Map((cfg.allowlist ?? []).map((a) => [a.route, a.reason]));
@@ -111,6 +123,7 @@ export default {
         );
       }
     }
+    if (total === 0) out.errors.push(noRoutesMessage(files.length));
     for (const key of allow.keys()) {
       if (!seen.has(key)) out.warnings.push(`allowlist의 ${key}에 해당하는 라우트가 없다 — 이름이 바뀌었으면 고치고, 지웠으면 목록에서 뺀다`);
     }

@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_ROOT, loadConfig } from '../lib/util.mjs';
 import { decideBash } from '../hooks/guard-bash.mjs';
 import { decideEdit } from '../hooks/guard-edit.mjs';
 import { relevant } from '../hooks/stop-verify.mjs';
-import { section, lastHeading } from '../hooks/session-start.mjs';
+import { section, lastHeading, devlogFile } from '../hooks/session-start.mjs';
 
 const guards = loadConfig(DEFAULT_ROOT).guards;
 
@@ -118,4 +120,13 @@ test('session-start: 긴 섹션은 글자 수로 자른다', () => {
   const s = section(plan, '처리할 작업', 15, 10);
   assert.match(s, /이하 생략/);
   assert.ok(s.length < 40);
+});
+
+test('session-start: devlog 폴더면 README를 뺀 이름순 마지막 파일을 고른다 (주 단위 파일)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devlog-'));
+  for (const n of ['README.md', '2026-11-09.md', '2026-11-16.md', 'notes.txt']) fs.writeFileSync(path.join(dir, n), '## x\n');
+  assert.equal(devlogFile(dir), path.join(dir, '2026-11-16.md'));
+  assert.equal(devlogFile(path.join(dir, 'README.md')), path.join(dir, 'README.md'));
+  assert.equal(devlogFile(path.join(dir, 'none')), null);
+  fs.rmSync(dir, { recursive: true });
 });

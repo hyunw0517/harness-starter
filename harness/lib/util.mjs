@@ -59,13 +59,28 @@ export function docFiles(root, config) {
     walk(path.join(root, dir), (f) => f.endsWith('.md') && !f.includes(`${path.sep}evals${path.sep}`), files);
   }
   // 이력 문서(devlog, changelog)는 그 시점의 사실을 적은 것이라 지금 코드와 맞출 대상이 아니다
-  const exclude = new Set((config.docs?.exclude ?? []).map((p) => path.join(root, p)));
-  return files.filter((f) => !exclude.has(f));
+  // "/"로 끝나는 항목은 폴더 전체를 뺀다 (예: "docs/devlog/")
+  const entries = config.docs?.exclude ?? [];
+  const exclude = new Set(entries.filter((p) => !p.endsWith('/')).map((p) => path.join(root, p)));
+  const excludeDirs = entries.filter((p) => p.endsWith('/')).map((p) => path.join(root, p));
+  return files.filter((f) => !exclude.has(f) && !excludeDirs.some((d) => f.startsWith(d)));
 }
 
 /** 검사 결과 그릇 */
 export function result() {
   return { errors: [], warnings: [], notes: [] };
+}
+
+// 대상을 하나도 못 찾았을 때 "건너뜀"으로 넘기면, 경로·파일 이름 규칙이 바뀌어도 검사가 조용히 통과한다.
+// 코드가 이미 있는 프로젝트는 설정에 required: true를 두어 실패로 바꾼다.
+export function missingFilesMessage(section, cfg) {
+  const what = cfg.fileSuffix ? `*${cfg.fileSuffix} 파일` : '소스 파일';
+  return `${cfg.srcRoot}에서 ${what}을 하나도 찾지 못했다 (${section}.required) — 경로나 파일 이름 규칙이 바뀌었으면 harness.config.json을 고친다`;
+}
+
+// 파일은 있는데 라우트가 0개면 코드가 아니라 파서(parseController)가 형식을 못 읽은 것이다.
+export function noRoutesMessage(fileCount) {
+  return `컨트롤러 ${fileCount}개에서 라우트를 하나도 읽지 못했다 — 데코레이터 형식이 바뀌어 parseController가 못 읽는지 확인한다`;
 }
 
 /** 스크립트로 직접 실행됐는지 (import될 때는 main을 돌리지 않기 위해) */
