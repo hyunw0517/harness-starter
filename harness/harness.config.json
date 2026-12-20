@@ -103,7 +103,7 @@
         "reason": "마이그레이션 기록 없이 스키마를 바꾼다 — prisma migrate dev를 쓴다"
       },
       {
-        "pattern": "git\\s+push\\b[^|;&]*(--force\\b|--force-with-lease\\b|\\s-f\\b)",
+        "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+push\\b[^|;&]*(--force\\b|--force-with-lease\\b|--force-if-includes\\b|\\s-[a-zA-Z]*f\\b|\\s\\+\\S)",
         "decision": "deny",
         "reason": "강제 푸시 금지"
       },

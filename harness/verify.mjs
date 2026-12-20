@@ -38,19 +38,39 @@ export function parseArgs(argv) {
   return opts;
 }
 
+/**
+ * `git status --porcelain -z` 출력 → 바뀐 파일 경로 목록.
+ * -z를 쓰는 이유: 기본 출력은 한글 등 비ASCII 이름을 "\354\204\244" 같은 8진 이스케이프로 감싸서,
+ * 그대로 쓰면 실제 파일을 찾지 못한다(Stop hook 지문이 파일 수정을 못 알아챔).
+ * 이름 바꾸기·복사(R/C)는 "새 경로\0옛 경로" 두 항목이므로 옛 경로를 건너뛴다.
+ */
+export function parsePorcelainZ(stdout) {
+  const parts = stdout.split('\0');
+  const files = [];
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i];
+    if (entry.length < 4) continue;
+    files.push(entry.slice(3));
+    if (entry[0] === 'R' || entry[0] === 'C') i++;
+  }
+  return files;
+}
+
 /** git이 있으면 바뀐(추적·미추적) 파일 목록, 아니면 null */
 export function changedFiles(root) {
-  const r = spawnSync('git', ['status', '--porcelain', '-uall'], { cwd: root, encoding: 'utf8' });
+  const r = spawnSync('git', ['status', '--porcelain', '-z', '-uall'], { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) return null;
-  return r.stdout
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop());
+  return parsePorcelainZ(r.stdout);
 }
 
 export function runChecks(root, config, only) {
   const rules = loadRules(root);
   const ctx = { root, config, rules, checkIds: CHECKS.map((c) => c.id) };
+  // 오타 난 검사 id는 "아무것도 검사하지 않고 통과"가 되므로 오류로 알린다
+  const unknown = (only ?? []).filter((id) => !ctx.checkIds.includes(id));
+  if (unknown.length) {
+    return [{ id: 'verify', title: '--only 옵션', errors: [`없는 검사 id: ${unknown.join(', ')} (있는 것: ${ctx.checkIds.join(', ')})`], warnings: [], notes: [] }];
+  }
   return CHECKS.filter((c) => !only || only.includes(c.id)).map((c) => {
     try {
       return { id: c.id, title: c.title, ...c.run(ctx) };
@@ -82,7 +102,9 @@ function runPackageScripts(root, config, opts) {
         continue;
       }
       const started = Date.now();
-      const r = spawnSync('npm', ['run', s, '--silent'], { cwd: path.join(root, pkg), encoding: 'utf8', shell: true });
+      // Windows에서 npm은 npm.cmd라 셸을 거쳐야 한다. 인자 배열 + shell은 Node 24+에서 DEP0190 경고가 나므로 한 문자열로 넘긴다
+      // (스크립트 이름은 사용자 입력이 아니라 harness.config.json과 package.json에서 온다)
+      const r = spawnSync(`npm run ${s} --silent`, { cwd: path.join(root, pkg), encoding: 'utf8', shell: true });
       const secs = ((Date.now() - started) / 1000).toFixed(1);
       const tail = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n').slice(-30).join('\n');
       results.push({

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeRepo } from './helpers.mjs';
-import { verify } from '../verify.mjs';
+import { parsePorcelainZ, verify } from '../verify.mjs';
 
 const pkg = (scripts) => JSON.stringify({ scripts });
 const fail = 'node -e "process.exit(1)"';
@@ -31,4 +31,16 @@ test('verify --stop: 배열이면 모든 패키지에 같은 스크립트', () =
   const report = verify(repo(['typecheck', 'lint:check']), ['--stop']);
   assert.deepEqual(pkgResults(report), [['backend:typecheck', 0], ['backend:lint:check', 1]]);
   assert.equal(report.ok, false);
+});
+
+test('parsePorcelainZ: 한글 파일 이름은 이스케이프 없이, 이름 바꾸기는 새 경로만', () => {
+  const out = [' M docs/설계.md', 'R  backend/new.ts', 'backend/old.ts', '?? frontend/a b.tsx', ''].join('\0');
+  assert.deepEqual(parsePorcelainZ(out), ['docs/설계.md', 'backend/new.ts', 'frontend/a b.tsx']);
+});
+
+test('verify --only: 없는 검사 id는 아무것도 안 돌린 채 통과하지 않고 오류', () => {
+  const report = verify(makeRepo(), ['--only=doc-linkz']);
+  assert.equal(report.ok, false);
+  assert.match(report.results[0].errors[0], /없는 검사 id: doc-linkz/);
+  assert.equal(verify(makeRepo(), ['--only=doc-links']).ok, true);
 });

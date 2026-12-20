@@ -1,0 +1,7 @@
+# 줄바꿈은 git이 정규화한다(저장소에는 LF).
+* text=auto
+
+# 셸 스크립트는 작업 폴더에서도 LF여야 한다. Windows(core.autocrlf=true)에서 CRLF로 꺼내지면
+# "#!/bin/sh\r"가 되어 pre-commit이 실행되지 않는다.
+harness/git-hooks/* text eol=lf
+*.sh text eol=lf

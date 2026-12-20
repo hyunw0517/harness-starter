@@ -30,7 +30,8 @@ if (isMain(import.meta.url)) {
   const root = input.cwd && fs.existsSync(path.join(input.cwd, 'harness')) ? input.cwd : DEFAULT_ROOT;
   const abs = path.resolve(root, file);
   const relPath = path.relative(root, abs);
-  if (relPath.startsWith('..')) process.exit(0); // 프로젝트 밖 파일은 관여하지 않는다
+  // 프로젝트 밖 파일은 관여하지 않는다. Windows에서 다른 드라이브면 path.relative가 절대 경로를 돌려준다
+  if (relPath === '..' || relPath.startsWith(`..${path.sep}`) || path.isAbsolute(relPath)) process.exit(0);
   const hit = decideEdit(relPath, fs.existsSync(abs), loadConfig(root).guards);
   if (!hit) process.exit(0);
   if (hit.decision === 'ask') {

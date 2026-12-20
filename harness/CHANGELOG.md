@@ -4,6 +4,22 @@
 > 프로젝트에 복사할 때 이 파일도 함께 복사되므로, 나중에 "어느 버전에서 시작했는지"를 알 수 있다.
 > 프로젝트에서 배운 것을 템플릿에 되돌리는 절차는 [docs/harness.md](../docs/harness.md) 8장.
 
+## v0.6 — 2026-12-20 · 공개 준비: CI, 문서 정합성, 크로스 플랫폼 버그 수정
+
+- **CI**: `.github/workflows/verify.yml` — push·PR마다 `npm run verify:quick`과 `npm run harness:test`. Ubuntu·Windows × Node 22·24·26. 실패하면 워크플로우도 실패
+- **Stop hook이 한글 파일 수정을 놓치던 버그**: `git status --porcelain` 기본 출력은 비ASCII 이름을 `"\354\204\244..."`로 감싸서, 지문(fingerprint)이 그 파일을 "삭제됨"으로 계산했다. 한글 이름 파일만 고친 턴은 지문이 바뀌지 않아 검증 없이 통과할 수 있었다 → `-z` 출력을 파싱(`parsePorcelainZ`). 이름 바꾸기의 옛 경로도 정확히 건너뛴다
+- **편집 가드가 프로젝트 밖 파일을 막던 버그(Windows)**: 다른 드라이브의 파일이면 `path.relative`가 `..`가 아니라 절대 경로를 돌려줘서, 예를 들어 `C:\...\.env`도 막았다 → 절대 경로면 관여하지 않는다
+- **강제 푸시 패턴 확장**: `git push origin +main`(refspec `+`), `git -C dir push --force`, `-uf`처럼 묶은 짧은 옵션, `--force-if-includes`를 놓쳤다. `--follow-tags`, `feature/fix-force-x` 같은 정상 명령은 계속 통과(테스트로 확인). 예시 설정(examples/)은 그 프로젝트의 기록이라 바꾸지 않았다
+- **`verify --only`의 오타**: 없는 검사 id를 주면 아무것도 검사하지 않고 "통과"했다 → 오류. v0.5의 "조용한 누락" 원칙을 검증 진입점에도 적용
+- **DEP0190 경고 제거**: 패키지 스크립트 실행을 `spawnSync(cmd, args, { shell: true })`에서 한 문자열 + shell로 바꿨다(Windows의 npm.cmd 때문에 셸은 필요)
+- **.gitattributes**: pre-commit을 LF로 고정(`core.autocrlf=true`인 Windows에서 `#!/bin/sh\r`가 되는 것을 막음). pre-commit의 실행 비트를 git 인덱스에 기록(100755 — Linux에서 clone 직후에도 실행 가능)
+- **문서**: README를 새로 씀(문제, 3계층 구조도, 검사 8종, Claude Code·Codex 지원 범위 구분, 설정 키, 적용 사례, 한계). "검사 6종" → 8종(기본 6 + 선택 2). docs/harness.md에 9장 "한계와 보안 경계"(hook은 보안 경계가 아님, fail-open, 파서 오탐·미탐 표, 플랫폼). 6장의 "CI는 아직 없다"를 현재 상태로. 로컬 절대 경로(`D:\...`)를 docs/harness.md와 harness skill에서 제거
+- 테스트 4개 추가(강제 푸시 표기 1, 프로젝트 밖 파일 1, porcelain 파싱 1, --only 오타 1)
+
+**공개 준비에서 배운 것**
+- 하네스가 "검사할 대상의 이름"을 외부 도구 출력에서 얻으면, 그 도구의 인코딩·표기 규칙이 조용한 누락의 새 원인이 된다(git의 경로 따옴표). 사람이 만든 영문 이름 테스트만으로는 드러나지 않았다
+- 경로 판단(`startsWith('..')`)은 POSIX 가정이었다. Windows에서 개발하면서도 Windows 고유의 경우(다른 드라이브)를 테스트하지 않았다 → CI에 Windows를 넣었다
+
 ## v0.5 — 2026-12-09 · 0개면 실패(required), 선택 검사 2개, 파서·링크 버그 수정
 
 - **`required: true`**: import-boundaries·route-guards·api-docs 설정에 두면 검사할 파일이 0개일 때 "건너뜀"이 아니라 오류. 코드가 생긴 프로젝트는 켠다. 컨트롤러 파일은 있는데 라우트를 0개 읽으면 설정과 상관없이 오류(파서가 형식을 못 읽는 것)

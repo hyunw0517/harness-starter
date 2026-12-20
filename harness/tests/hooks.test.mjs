@@ -26,6 +26,20 @@ test('guard-bash: 되돌릴 수 없는 명령은 deny', () => {
   }
 });
 
+test('guard-bash: 강제 푸시의 다른 표기(+refspec, -C, 묶은 짧은 옵션, --force-if-includes)도 deny', () => {
+  for (const cmd of [
+    'git push origin +main',
+    'git -C backend push --force',
+    'git push -uf origin main',
+    'git push --force-if-includes origin main',
+  ]) {
+    assert.equal(decideBash(cmd, guards)?.decision, 'deny', cmd);
+  }
+  for (const cmd of ['git push -u origin feature/fix-force-logout', 'git push --follow-tags', 'git push origin main:main']) {
+    assert.equal(decideBash(cmd, guards), null, cmd);
+  }
+});
+
 test('guard-bash: 되돌리기 어려운 명령은 ask', () => {
   for (const cmd of ['git reset --hard HEAD~1', 'git checkout -- .', 'psql -c "TRUNCATE users"']) {
     assert.equal(decideBash(cmd, guards)?.decision, 'ask', cmd);
@@ -81,6 +95,16 @@ test('guard-edit hook: 실제 실행 시 exit 2 + stderr', () => {
   });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /\.env 수정이 막혔다/);
+});
+
+test('guard-edit hook: 프로젝트 밖 파일(Windows의 다른 드라이브 포함)은 관여하지 않는다', () => {
+  const outside = path.join(os.tmpdir(), 'harness-outside', '.env');
+  const r = spawnSync(process.execPath, [path.join(DEFAULT_ROOT, 'harness/hooks/guard-edit.mjs')], {
+    input: JSON.stringify({ tool_input: { file_path: outside } }),
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, '');
 });
 
 test('guard-bash hook: 실제 실행 시 permissionDecision JSON', () => {

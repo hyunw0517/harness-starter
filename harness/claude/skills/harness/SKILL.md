@@ -56,7 +56,7 @@ description: 이 저장소의 하네스(규칙 대장, 검사, hook)를 점검·
 
 ## 템플릿 반영
 
-이 프로젝트에서 배운 것을 범용 템플릿(`D:\VScode_Workspace\harness-starter`)에 되돌린다. 원칙은 `docs/harness.md` 8장.
+이 프로젝트에서 배운 것을 범용 템플릿(harness-starter 저장소의 로컬 사본)에 되돌린다. 템플릿 위치를 모르면 사용자에게 묻는다. 원칙은 `docs/harness.md` 8장.
 
 1. `docs/devlog.md`에서 **(하네스 개선)** 항목과 `git log -- harness/`를 모은다.
 2. 항목마다 분류해 사용자에게 보여 준다: 템플릿에 반영(일반화 가능) / 예시로만 남김(프로젝트 전용 설정) / 버림.
