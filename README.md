@@ -199,3 +199,7 @@ hook은 에이전트의 실수를 줄이는 **보조적인 작업 제어 수단�
 - hook 명령은 `node "$CLAUDE_PROJECT_DIR/harness/hooks/..."` 형식이다. Windows에서 hook이 "파일을 찾을 수 없다"로 실패하면 harness/claude/settings.json의 명령을 `node harness/hooks/...`(상대 경로)로 바꾸고 다시 설치한다.
 - 이 README의 CI 배지는 원본 저장소를 가리킨다. 복사한 프로젝트에서는 주소를 바꾸거나 지운다.
 - 템플릿을 발전시키는 절차(프로젝트에서 배운 것을 되돌리기)는 [docs/harness.md](docs/harness.md) 8장.
+
+## 라이선스
+
+[MIT License](LICENSE)
